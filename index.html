@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Tester — Mini Postman</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <span>API Tester</span>
+    <span class="logo-sub">Mini Postman</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="clearAll()">Clear All</button>
+    <button class="btn-ghost" onclick="loadExample()">Load Example</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Collections</span>
+      <button class="btn-add" title="Save current request" onclick="openSaveModal()">+</button>
+    </div>
+    <div class="collection-list" id="collection-list">
+      <div class="collection-empty" id="collection-empty">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 11H5M19 11L13 5M19 11L13 17"/></svg>
+        <div>No saved requests yet.</div>
+        <div>Hit <strong>Save</strong> to add one.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- URL BAR -->
+    <div class="url-bar">
+      <select class="method-select" id="method-select" onchange="updateMethodColor()">
+        <option value="GET">GET</option>
+        <option value="POST">POST</option>
+        <option value="PUT">PUT</option>
+        <option value="PATCH">PATCH</option>
+        <option value="DELETE">DELETE</option>
+        <option value="HEAD">HEAD</option>
+        <option value="OPTIONS">OPTIONS</option>
+      </select>
+      <input type="text" class="url-input" id="url-input"
+        placeholder="https://jsonplaceholder.typicode.com/posts/1"
+        onkeydown="if(event.key==='Enter') sendRequest()">
+      <button class="btn-save" onclick="openSaveModal()">💾 Save</button>
+      <button class="btn-send" id="send-btn" onclick="sendRequest()">
+        <span id="send-icon">▶</span>
+        <span id="send-label">Send</span>
+      </button>
+    </div>
+
+    <!-- WORKSPACE: REQUEST + RESPONSE -->
+    <div class="workspace">
+
+      <!-- REQUEST PANEL -->
+      <div class="panel">
+        <div class="panel-tabs">
+          <button class="tab-btn active" onclick="switchTab('req','params',this)">Params <span class="tab-count" id="params-count">0</span></button>
+          <button class="tab-btn" onclick="switchTab('req','headers',this)">Headers <span class="tab-count" id="headers-count">2</span></button>
+          <button class="tab-btn" onclick="switchTab('req','body',this)">Body</button>
+          <button class="tab-btn" onclick="switchTab('req','auth',this)">Auth</button>
+        </div>
+
+        <!-- PARAMS TAB -->
+        <div class="tab-content active" id="req-params">
+          <div class="params-section">
+            <div class="cors-note">💡 <strong>CORS Note:</strong> Some APIs block browser requests. Use public APIs like JSONPlaceholder, or a CORS-enabled API for testing.</div>
+            <table class="kv-table">
+              <thead><tr><th></th><th>Key</th><th>Value</th><th></th></tr></thead>
+              <tbody id="params-body"></tbody>
+            </table>
+            <button class="add-row-btn" onclick="addParamRow()">+ Add Parameter</button>
+          </div>
+        </div>
+
+        <!-- HEADERS TAB -->
+        <div class="tab-content" id="req-headers">
+          <div class="headers-section">
+            <table class="kv-table">
+              <thead><tr><th></th><th>Key</th><th>Value</th><th></th></tr></thead>
+              <tbody id="headers-body"></tbody>
+            </table>
+            <button class="add-row-btn" onclick="addHeaderRow()">+ Add Header</button>
+          </div>
+        </div>
+
+        <!-- BODY TAB -->
+        <div class="tab-content" id="req-body">
+          <div class="body-section">
+            <div class="body-type-row">
+              <span style="font-size:12px;color:var(--text3);">Format:</span>
+              <button class="body-type-btn active" onclick="setBodyType('json',this)">JSON</button>
+              <button class="body-type-btn" onclick="setBodyType('text',this)">Text</button>
+              <button class="body-type-btn" onclick="setBodyType('xml',this)">XML</button>
+              <button class="body-type-btn" onclick="setBodyType('form',this)">Form</button>
+              <button class="body-type-btn" onclick="formatBody()" style="margin-left:auto;">⚡ Format</button>
+            </div>
+            <textarea id="body-editor" placeholder='{"key": "value"}'></textarea>
+          </div>
+        </div>
+
+        <!-- AUTH TAB -->
+        <div class="tab-content" id="req-auth">
+          <div class="body-section">
+            <div class="body-type-row">
+              <span style="font-size:12px;color:var(--text3);">Type:</span>
+              <button class="body-type-btn active" onclick="setAuthType('none',this)">None</button>
+              <button class="body-type-btn" onclick="setAuthType('bearer',this)">Bearer Token</button>
+              <button class="body-type-btn" onclick="setAuthType('basic',this)">Basic Auth</button>
+            </div>
+            <div id="auth-bearer" style="display:none;flex-direction:column;gap:8px;">
+              <label style="font-size:12px;color:var(--text3);">Token</label>
+              <input type="text" id="bearer-token" class="kv-input" style="width:100%;padding:10px;" placeholder="Enter bearer token...">
+            </div>
+            <div id="auth-basic" style="display:none;flex-direction:column;gap:8px;">
+              <label style="font-size:12px;color:var(--text3);">Username</label>
+              <input type="text" id="basic-user" class="kv-input" style="width:100%;padding:10px;" placeholder="Username">
+              <label style="font-size:12px;color:var(--text3);">Password</label>
+              <input type="password" id="basic-pass" class="kv-input" style="width:100%;padding:10px;" placeholder="Password">
+            </div>
+            <div id="auth-none" style="display:flex;align-items:center;justify-content:center;flex:1;color:var(--text3);font-size:13px;">No authentication</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESPONSE PANEL -->
+      <div class="panel response-panel">
+        <div class="response-header">
+          <span class="response-title">Response</span>
+          <div class="response-meta">
+            <span class="status-badge" id="status-badge"></span>
+            <span class="time-badge" id="time-badge"></span>
+            <span class="size-badge" id="size-badge"></span>
+            <button class="copy-res-btn" id="copy-res-btn" onclick="copyResponse()">📋 Copy</button>
+          </div>
+        </div>
+        <div class="response-tabs">
+          <button class="tab-btn active" onclick="switchTab('res','pretty',this)">Pretty</button>
+          <button class="tab-btn" onclick="switchTab('res','raw',this)">Raw</button>
+          <button class="tab-btn" onclick="switchTab('res','res-headers',this)">Headers</button>
+        </div>
+
+        <!-- PRETTY JSON -->
+        <div class="tab-content active response-body-wrap" id="res-pretty" style="overflow-y:auto;">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon">📡</div>
+            <div class="empty-title">No response yet</div>
+            <div class="empty-sub">Enter a URL above and hit Send<br>to see the response here.</div>
+          </div>
+          <div class="loading-state" id="loading-state">
+            <div class="spinner"></div>
+            <div style="font-size:13px;">Sending request...</div>
+          </div>
+          <pre class="json-viewer" id="json-viewer"></pre>
+        </div>
+
+        <!-- RAW -->
+        <div class="tab-content response-body-wrap" id="res-raw" style="overflow-y:auto;">
+          <pre class="raw-view" id="raw-view"></pre>
+        </div>
+
+        <!-- RESPONSE HEADERS -->
+        <div class="tab-content response-body-wrap" id="res-res-headers" style="overflow-y:auto;">
+          <div class="res-headers-view" id="res-headers-view" style="display:block;"></div>
+        </div>
+      </div>
+
+    </div><!-- /workspace -->
+  </main>
+</div>
+
+<!-- SAVE MODAL -->
+<div class="modal-overlay" id="save-modal">
+  <div class="modal">
+    <div class="modal-title">Save Request</div>
+    <input type="text" id="save-name" placeholder="Request name (e.g. Get Users)" maxlength="60">
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeSaveModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveRequest()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-dot" id="toast-dot"></span>
+  <span id="toast-msg"></span>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
